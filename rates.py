@@ -44,8 +44,15 @@ def main():
         return 1
 
     rates = data.get("rates", {})
+    # the api does not return the base currency itself
+    rates.setdefault(base, 1.0)
     rows = []
-    for code, rate in rates.items():
+    missing = []
+    for code in symbols:
+        if code not in rates:
+            missing.append(code)
+            continue
+        rate = rates[code]
         rows.append(
             {
                 "date": data.get("date", ""),
@@ -55,6 +62,11 @@ def main():
                 "converted": round(args.amount * rate, 4),
             }
         )
+    if missing:
+        print("not available from the api:", ", ".join(missing), file=sys.stderr)
+    if not rows:
+        print("no rates found", file=sys.stderr)
+        return 1
 
     with open(args.out, "w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(
